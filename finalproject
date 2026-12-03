@@ -1,0 +1,198 @@
+// Healthcare & Patient Monitoring System
+// Menu-driven C++ program: patient details live in parallel 1D arrays while
+// vital signs live in a 2D array (rows = patients, columns = vital signs).
+
+#include <cctype>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <string>
+
+using namespace std;
+
+const int MAX_PATIENTS = 20;
+const int NUM_VITALS = 6;
+
+const int V_HR = 0;
+const int V_SBP = 1;
+const int V_DBP = 2;
+const int V_TEMP = 3;
+const int V_RR = 4;
+const int V_SPO2 = 5;
+
+const int NORMAL = 0;
+const int WARNING = 1;
+const int CRITICAL = 2;
+
+// ---- 1D arrays: one slot per patient --------------------------------
+int patientID[MAX_PATIENTS];
+string patientName[MAX_PATIENTS];
+int patientAge[MAX_PATIENTS];
+char patientSex[MAX_PATIENTS];
+
+// ---- 2D array: rows = patients, columns = vital signs ---------------
+double vitalSigns[MAX_PATIENTS][NUM_VITALS];
+
+int patientCount = 0;
+
+int readInt(const string &prompt, int low, int high)
+{
+    int value;
+
+    while (true)
+    {
+        cout << prompt;
+        if (cin >> value && value >= low && value <= high)
+        {
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return value;
+        }
+
+        cout << "  Invalid input. Enter a whole number from "
+             << low << " to " << high << ".\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+double readDouble(const string &prompt, double low, double high)
+{
+    double value;
+
+    while (true)
+    {
+        cout << prompt;
+        if (cin >> value && value >= low && value <= high)
+        {
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return value;
+        }
+
+        cout << "  Invalid input. Enter a value from "
+             << low << " to " << high << ".\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+string readName(const string &prompt)
+{
+    while (true)
+    {
+        cout << prompt;
+
+        string name;
+        getline(cin >> ws, name);
+
+        bool valid = !name.empty() && name.size() <= 15;
+        for (size_t i = 0; valid && i < name.size(); ++i)
+        {
+            char c = name[i];
+            if (!isalpha(static_cast<unsigned char>(c)) && c != ' ' &&
+                c != '-' && c != '\'')
+                valid = false;
+        }
+
+        if (valid)
+            return name;
+
+        cout << "  Use letters, spaces, '-' or ''' only (maximum 15 characters).\n";
+    }
+}
+
+char readSex()
+{
+    while (true)
+    {
+        cout << "Sex (M/F): ";
+
+        string answer;
+        getline(cin >> ws, answer);
+
+        if (answer.size() == 1)
+        {
+            char c = toupper(static_cast<unsigned char>(answer[0]));
+            if (c == 'M' || c == 'F')
+                return c;
+        }
+
+        cout << "  Please enter M or F.\n";
+    }
+}
+
+string toLower(string text)
+{
+    for (char &c : text)
+        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+    return text;
+}
+
+int findPatient(int id)
+{
+    for (int i = 0; i < patientCount; ++i)
+    {
+        if (patientID[i] == id)
+            return i;
+    }
+    return -1;
+}
+
+// Thresholds follow common adult triage ranges: outside them a patient is flagged
+int evaluateStatus(int index)
+{
+    const double hr = vitalSigns[index][V_HR];
+    const double sbp = vitalSigns[index][V_SBP];
+    const double dbp = vitalSigns[index][V_DBP];
+    const double temp = vitalSigns[index][V_TEMP];
+    const double rr = vitalSigns[index][V_RR];
+    const double spo2 = vitalSigns[index][V_SPO2];
+
+    if (spo2 < 90.0 || hr < 40.0 || hr > 130.0 || sbp < 90.0 || sbp >= 180.0 ||
+        dbp >= 110.0 || temp < 35.0 || temp >= 39.5 || rr < 8.0 || rr > 30.0)
+        return CRITICAL;
+
+    if (spo2 < 95.0 || hr < 55.0 || hr > 110.0 || sbp >= 140.0 || dbp >= 90.0 ||
+        temp >= 38.0 || rr > 24.0)
+        return WARNING;
+
+    return NORMAL;
+}
+
+const char *statusLabel(int status)
+{
+    if (status == CRITICAL)
+        return "CRITICAL";
+    if (status == WARNING)
+        return "WARNING";
+    return "NORMAL";
+}
+
+void printTableHeader()
+{
+    cout << left
+         << setw(6) << "ID"
+         << setw(17) << "Name"
+         << setw(4) << "Age"
+         << setw(4) << "Sex"
+         << setw(5) << "HR"
+         << setw(😎 << "BP"
+         << setw(6) << "Temp"
+         << setw(4) << "RR"
+         << setw(6) << "SpO2"
+         << "Status" << '\n';
+    cout << string(69, '-') << '\n';
+}
+
+void printPatientRow(int index)
+{
+    const string bp = to_string(static_cast<int>(vitalSigns[index][V_SBP])) + "/" +
+                      to_string(static_cast<int>(vitalSigns[index][V_DBP]));
+
+    cout << left
+         << setw(6) << patientID[index]
+         << setw(17) << patientName[index]
+         << setw(4) << patientAge[index]
+         << setw(4) << patientSex[index]
+         << setw(5) << static_cast<int>(vitalSigns[index][V_HR])
+         << setw(😎 << bp
+         << setw(6) << fixed << setprecision(1) << vitalSigns[index][V_TEMP]
